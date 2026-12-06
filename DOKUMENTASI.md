@@ -16,14 +16,16 @@ php artisan serve --host=127.0.0.1 --port=8000
 ```
 
 Buka alamat yang ditampilkan oleh perintah tersebut. Dari daftar pasien, pilih **Lihat ringkasan** untuk melihat pemeriksaan dan jejak aturan. Gunakan pencarian kode atau penyaring ketersediaan hasil. Prototipe ini menggunakan Blade dan CSS lokal, tanpa memerlukan pembangunan aset npm untuk halaman ini.
-
+-
 ### Menambahkan pasien contoh
 
 1. Pilih **Tambah pasien contoh**, lalu masukkan usia dan riwayat diabetes, hipertensi, atau keduanya. Kode DEMO dibuat otomatis.
 2. Jika tersedia, isi hasil eGFR dalam mL/menit/1,73 m² dan hasil ACR urine dalam mg/g. Isi tanggal pengambilan masing-masing hasil; tanggalnya boleh berbeda. Kosongkan nilai dan tanggal jika hasil belum tersedia.
 3. Pilih **Tambah pasien contoh**, lalu buka ringkasannya untuk melihat jejak aturan. Penyaring hasil belum lengkap mencakup eGFR atau ACR yang belum tersedia.
 
-Nilai negatif, tanggal tanpa hasil, hasil tanpa tanggal, dan tanggal masa depan ditolak. Batas angka pada formulir merupakan pembatas masukan teknis, bukan rentang normal klinis. Data contoh tersimpan sementara di sesi peramban, maksimal 20 tambahan per sesi, dan dapat hilang saat sesi berakhir. Tergantung konfigurasi Laravel, data sesi dapat disimpan di server. Jangan masukkan nama, identitas, atau hasil pasien nyata.
+Nilai negatif, tanggal tanpa hasil, hasil tanpa tanggal, dan tanggal masa depan ditolak. Batas angka pada formulir merupakan pembatas masukan teknis, bukan rentang normal klinis. Data contoh tersimpan sementara, maksimal 20 tambahan per sesi pada konfigurasi lokal atau 3 tambahan saat sesi menggunakan cookie di Vercel. Data dapat hilang saat sesi berakhir. Jangan masukkan nama, identitas, atau hasil pasien nyata.
+
+Pada Vercel, data sesi contoh disimpan dalam cookie terenkripsi di peramban, bukan database permanen. Jawaban simulasi disimpan sementara dan hasil dihitung kembali ketika dibuka. Kunci `APP_KEY` disimpan sebagai rahasia di pengaturan Vercel; jangan memasukkannya ke repositori. `Dockerfile.vercel`, `Caddyfile`, dan `vercel.json` menjalankan Laravel melalui kontainer. Untuk penyimpanan yang tahan lama diperlukan layanan eksternal serta pengamanan dan validasi tambahan.
 
 ACR merupakan hasil laboratorium urine, bukan pengukuran yang dihitung oleh aplikasi. Dokter atau petugas berwenang dapat memasukkan hasil laporan laboratorium jika itu sesuai alur klinik; siapa yang memasukkan dan memeriksa data masih harus ditentukan bersama klinik.
 

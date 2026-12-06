@@ -1,0 +1,21 @@
+FROM dunglas/frankenphp:1-php8.5-bookworm AS dasar
+RUN cp "$PHP_INI_DIR/php.ini-production" "$PHP_INI_DIR/php.ini" \
+    && install-php-extensions intl zip
+WORKDIR /app
+
+FROM dasar AS dependensi
+COPY --from=composer:2 /usr/bin/composer /usr/bin/composer
+COPY composer.json composer.lock ./
+RUN composer install --no-dev --no-interaction --no-progress --no-scripts --optimize-autoloader --prefer-dist
+COPY . .
+RUN mkdir -p storage/framework/cache/data storage/framework/sessions storage/framework/views bootstrap/cache \
+    && composer dump-autoload --no-dev --classmap-authoritative
+
+FROM dasar AS aplikasi
+COPY --from=dependensi --chown=www-data:www-data /app /app
+COPY Caddyfile /etc/frankenphp/Caddyfile
+RUN setcap CAP_NET_BIND_SERVICE=+eip /usr/local/bin/frankenphp \
+    && chown -R www-data:www-data /config/caddy /data/caddy
+ENV PORT=80 APP_ENV=production APP_DEBUG=false LOG_CHANNEL=stderr CACHE_STORE=array SESSION_DRIVER=cookie SESSION_SECURE_COOKIE=true QUEUE_CONNECTION=sync PERCAYA_PROXY_HTTPS=true
+USER www-data
+CMD ["frankenphp", "run", "--config", "/etc/frankenphp/Caddyfile"]

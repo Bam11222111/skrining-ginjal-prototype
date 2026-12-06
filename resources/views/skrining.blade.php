@@ -17,7 +17,7 @@
         <summary><span><strong>Tambah pasien contoh</strong><small>Masukkan data fiktif untuk mencoba skrining</small></span><span class="buka">Buka formulir</span></summary>
         <form method="post" action="{{ route('pasien.store') }}" class="form-pasien">
             @csrf
-            <p><strong>Hanya data fiktif.</strong> Data disimpan sementara dalam sesi peramban dan dapat hilang saat sesi berakhir. Jangan masukkan data pasien nyata.</p>
+            <p><strong>Hanya data fiktif.</strong> Data disimpan sementara dalam sesi peramban dan dapat hilang saat sesi berakhir. Maksimal {{ config('session.driver') === 'cookie' ? 3 : 20 }} pasien tambahan. Jangan masukkan data pasien nyata.</p>
             @if($errors->any())<div role="alert" class="peringatan"><strong>Periksa masukan berikut:</strong><ul>@foreach($errors->all() as $pesan)<li>{{ $pesan }}</li>@endforeach</ul></div>@endif
             <div class="form-grid">
                 <div><label for="usia">Usia pasien contoh (tahun) *</label><input id="usia" name="usia" type="number" min="0" max="130" step="1" value="{{ old('usia') }}" required></div>

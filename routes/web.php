@@ -1,5 +1,6 @@
 <?php
 
+use App\CfHipotesis;
 use App\MesinInferensi;
 use App\SimulasiCertaintyFactor;
 use Carbon\Carbon;
@@ -69,8 +70,9 @@ Route::post('/pasien-contoh', function (Request $request) {
     ]);
 
     $pasien = $request->session()->get('pasien_contoh', []);
-    if (count($pasien) >= 20) {
-        throw ValidationException::withMessages(['batas' => 'Maksimal 20 pasien contoh per sesi.']);
+    $batas = config('session.driver') === 'cookie' ? 3 : 20;
+    if (count($pasien) >= $batas) {
+        throw ValidationException::withMessages(['batas' => "Maksimal {$batas} pasien contoh per sesi."]);
     }
     $riwayat = [
         'diabetes' => 'Diabetes melitus',
@@ -92,6 +94,25 @@ Route::post('/pasien-contoh', function (Request $request) {
     return redirect()->route('pasien.index')->with('pesan', 'Pasien contoh ditambahkan ke sesi ini.');
 })->name('pasien.store');
 
+Route::get('/cf-hipotesis', function () {
+    return view('cf-hipotesis', ['basis' => config('cf_hipotesis'), 'hasil' => null, 'jawaban' => []]);
+})->name('hipotesis.form');
+
+Route::post('/cf-hipotesis', function (Request $request, CfHipotesis $mesin) {
+    $data = $request->validate([
+        'jawaban' => ['present', 'array'],
+        'bobot' => ['prohibited'],
+        'disetujui' => ['prohibited'],
+    ], ['jawaban.array' => 'Daftar jawaban tidak valid.']);
+    $hasil = $mesin->tinjau($data['jawaban']);
+
+    return view('cf-hipotesis', [
+        'basis' => config('cf_hipotesis'),
+        'hasil' => $hasil,
+        'jawaban' => $data['jawaban'],
+    ]);
+})->name('hipotesis.tinjau');
+
 Route::get('/simulasi-cf', function (Request $request) use ($daftarPasienContoh) {
     return view('simulasi-cf', [
         'pasien' => $daftarPasienContoh($request),
@@ -101,7 +122,7 @@ Route::get('/simulasi-cf', function (Request $request) use ($daftarPasienContoh)
     ]);
 })->name('simulasi.form');
 
-Route::post('/simulasi-cf', function (Request $request, SimulasiCertaintyFactor $mesin, MesinInferensi $mesinForward) use ($daftarPasienContoh) {
+Route::post('/simulasi-cf', function (Request $request) use ($daftarPasienContoh) {
     $pasien = $daftarPasienContoh($request);
     $kriteria = config('simulasi_cf.kriteria');
     $pilihan = config('simulasi_cf.pilihan');
@@ -122,20 +143,22 @@ Route::post('/simulasi-cf', function (Request $request, SimulasiCertaintyFactor 
     ]);
     $pasienDipilih = $pasien->firstWhere('kode', $data['kode']);
     $request->session()->put('simulasi_cf_terakhir', [
-        'pasien' => $pasienDipilih,
+        'kode' => $pasienDipilih['kode'],
         'jawaban' => $data['jawaban'],
-        'hasil' => $mesin->hitung($kriteria, $pilihan, $data['jawaban']),
-        'jejak_forward' => $mesinForward->jalankan($pasienDipilih),
     ]);
 
     return redirect()->route('simulasi.hasil');
 })->name('simulasi.hitung');
 
-Route::get('/simulasi-cf/hasil', function (Request $request) {
+Route::get('/simulasi-cf/hasil', function (Request $request, SimulasiCertaintyFactor $mesin, MesinInferensi $mesinForward) use ($daftarPasienContoh) {
     $simulasi = $request->session()->get('simulasi_cf_terakhir');
-    if ($simulasi === null) {
+    $pasien = $simulasi === null ? null : $daftarPasienContoh($request)->firstWhere('kode', $simulasi['kode'] ?? null);
+    if ($pasien === null) {
         return redirect()->route('simulasi.form')->with('pesan', 'Isi kuesioner contoh untuk melihat hasil simulasi.');
     }
+    $simulasi['pasien'] = $pasien;
+    $simulasi['hasil'] = $mesin->hitung(config('simulasi_cf.kriteria'), config('simulasi_cf.pilihan'), $simulasi['jawaban']);
+    $simulasi['jejak_forward'] = $mesinForward->jalankan($pasien);
 
     return view('hasil-cf', [
         'simulasi' => $simulasi,

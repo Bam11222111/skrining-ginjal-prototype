@@ -19,7 +19,11 @@ class SkriningTest extends TestCase
         $this->get('/simulasi-cf/hasil')->assertOk()
             ->assertSee('0,9326')->assertSee('13 dari 16 kriteria belum diketahui')
             ->assertSee('bukan probabilitas penyakit')->assertSee('F01')->assertSee('G03')->assertSee('R04')->assertSee('R05')
-            ->assertDontSee('Risiko tinggi');
+            ->assertDontSee('Risiko tinggi')
+            ->assertSee('Cetak / Simpan PDF')->assertSee('cetak.css')
+            ->assertSee('Penggabungan:')->assertSee('0,812800')->assertSee('0,932608')
+            ->assertSee('Nefropati diabetik dan nefropati hipertensi')
+            ->assertSee('CF per penyakit tambahan belum tersedia.');
     }
 
     public function test_simulasi_tanpa_bukti_positif_tidak_memberi_nilai_rendah(): void

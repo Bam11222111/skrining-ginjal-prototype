@@ -14,6 +14,8 @@
     <a href="{{ route('pasien.index') }}">← Kembali ke daftar pasien</a>
     <section class="judul judul-simulasi"><div><p class="keterangan">SIMULASI / KUESIONER</p><h1>Kuesioner contoh</h1><p>Faktor risiko, gejala, dan pemeriksaan dari rancangan laporan penelitian.</p></div></section>
     <aside class="peringatan"><strong>Hanya untuk data fiktif · Bukan penilaian klinis.</strong> Bobot berasal dari rancangan awal penulis dan belum divalidasi dokter. Hasil perhitungan bukan probabilitas penyakit, diagnosis, atau tingkat risiko.</aside>
+    <p><a href="{{ route('hipotesis.form') }}">Tinjauan CF dinamis per hipotesis — draf dengan bobot kosong</a></p>
+    @include('penyakit-laporan')
     @if(session('pesan'))<div role="status" class="pemberitahuan">{{ session('pesan') }}</div>@endif
     <form method="post" action="{{ route('simulasi.hitung') }}" class="kuesioner">
         @csrf
