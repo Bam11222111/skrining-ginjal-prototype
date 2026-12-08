@@ -2,10 +2,33 @@
 
 namespace Tests\Feature;
 
+use App\Models\Patient;
+use Database\Seeders\PatientSeeder;
+use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
 class SkriningTest extends TestCase
 {
+    use RefreshDatabase;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        $this->seed(PatientSeeder::class);
+    }
+
+    public function test_health_db_endpoint_reports_database_status_and_count(): void
+    {
+        $this->getJson('/health/db')
+            ->assertOk()
+            ->assertJson([
+                'status' => 'ok',
+                'driver' => 'sqlite',
+                'patients_count' => 3,
+            ]);
+    }
+
     public function test_simulasi_menghitung_contoh_laporan_dan_menandai_data_belum_diketahui(): void
     {
         $jawaban = array_fill_keys(array_keys(config('simulasi_cf.kriteria')), 'tidak_tahu');
@@ -67,7 +90,7 @@ class SkriningTest extends TestCase
         $this->get('/simulasi-cf/hasil')->assertRedirect('/simulasi-cf');
     }
 
-    public function test_pasien_contoh_dan_tanggal_pemeriksaan_tersimpan_di_sesi(): void
+    public function test_pasien_contoh_dan_tanggal_pemeriksaan_tersimpan_di_basis_data(): void
     {
         $this->post('/pasien-contoh', [
             'usia' => 55, 'riwayat' => 'keduanya',
@@ -75,10 +98,35 @@ class SkriningTest extends TestCase
             'acr' => '0', 'tanggal_acr' => '2026-10-12',
         ])->assertRedirect('/')->assertSessionHasNoErrors();
 
+        $this->flushSession();
+
         $this->get('/?cari=DEMO-004')->assertOk()
             ->assertSee('DEMO-004')->assertSee('71.5')->assertSee('10/10/2026')
             ->assertSee('12/10/2026')->assertSee('R04')->assertSee('R05')
             ->assertDontSee('R02');
+
+        $this->assertDatabaseHas('patients', [
+            'kode' => 'DEMO-004',
+            'usia' => 55,
+            'riwayat' => 'Diabetes melitus · Hipertensi',
+        ]);
+    }
+
+    public function test_batas_maksimal_pasien_tambahan_diterapkan(): void
+    {
+        for ($i = 0; $i < Patient::MAX_ADDITIONAL_PATIENTS; $i++) {
+            $this->post('/pasien-contoh', [
+                'usia' => 50,
+                'riwayat' => 'diabetes',
+            ])->assertRedirect('/')->assertSessionHasNoErrors();
+        }
+
+        $this->from('/')->post('/pasien-contoh', [
+            'usia' => 50,
+            'riwayat' => 'diabetes',
+        ])->assertRedirect('/')->assertSessionHasErrors(['batas']);
+
+        $this->assertSame(3 + Patient::MAX_ADDITIONAL_PATIENTS, Patient::query()->count());
     }
 
     public function test_pasien_tanpa_egfr_muncul_dalam_penyaring_belum_lengkap(): void

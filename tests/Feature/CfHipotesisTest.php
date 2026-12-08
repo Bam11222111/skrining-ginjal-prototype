@@ -3,10 +3,13 @@
 namespace Tests\Feature;
 
 use App\CfHipotesis;
+use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
 class CfHipotesisTest extends TestCase
 {
+    use RefreshDatabase;
+
     public function test_draft_form_contains_all_questions_and_separate_example_link(): void
     {
         $response = $this->get(route('hipotesis.form'))->assertOk()->assertSee('simulasi PGK contoh');

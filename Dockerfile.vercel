@@ -1,6 +1,6 @@
 FROM dunglas/frankenphp:1-php8.5-bookworm AS dasar
 RUN cp "$PHP_INI_DIR/php.ini-production" "$PHP_INI_DIR/php.ini" \
-    && install-php-extensions intl zip
+    && install-php-extensions intl zip pdo_pgsql
 WORKDIR /app
 
 FROM dasar AS dependensi
